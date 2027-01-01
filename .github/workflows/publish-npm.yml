@@ -1,13 +1,21 @@
-name: Publish reviewed n8n-nodes-grok-5 0.1.0
+name: Publish reviewed n8n-nodes-grok-5 0.1.1
 on:
   workflow_dispatch:
     inputs:
       approved_commit:
-        description: Independently approved full main SHA
+        description: Independently approved full main commit SHA
+        type: string
+        required: true
+      approved_tree:
+        description: Independently approved full main HEAD^{tree} SHA
         type: string
         required: true
       npm_sha256:
-        description: Approved @beatapi/n8n-nodes-grok-5 0.1.0 tarball SHA-256
+        description: Approved @beatapi/n8n-nodes-grok-5 0.1.1 tarball SHA-256
+        type: string
+        required: true
+      queue_clear_ack:
+        description: Exact maintainer confirmation that all npm approval queues and concurrent channels are clear (QUEUES-CLEAR-NO-CONCURRENT-CHANNELS-0.1.1)
         type: string
         required: true
 
@@ -16,10 +24,33 @@ concurrency:
   group: npm-n8n-nodes-grok-5
   cancel-in-progress: false
 env:
+  REPO: 'BeatAPI/n8n-nodes-grok-5'
+  REPO_URL: 'git+https://github.com/BeatAPI/n8n-nodes-grok-5.git'
+  REPO_ID: '1520151892'
   PACKAGE: '@beatapi/n8n-nodes-grok-5'
-  DIGEST: '761e218ffd62407fad0b38a2194b6535aa7efee32bdbbca3f7930470762b30a1'
+  ENCODED_PKG: '%40beatapi%2Fn8n-nodes-grok-5'
+  VERSION: '0.1.1'
+  OLD_VERSION: '0.1.0'
+  STUB_VERSION: '0.0.0-stage'
+  STUB_TARBALL: 'https://registry.npmjs.org/@beatapi/n8n-nodes-grok-5/-/n8n-nodes-grok-5-0.0.0-stage.tgz'
+  STUB_SRI: 'sha512-RfKrGVmwpyNRm1XO0/bKhxrMyflldlplEV2X1MZdcSyJz1zyCXpYyoPfASD1E/ZgfOEvYn2hIPepsL9KGYP8GQ=='
+  DIGEST: '3b43115203132780c09b9878ed4efc465e2b00cb63fb3a1a48f27b977f940456'
+  OLD_DIGEST: '761e218ffd62407fad0b38a2194b6535aa7efee32bdbbca3f7930470762b30a1'
+  OLD_ATT_URL: 'https://registry.npmjs.org/-/npm/v1/attestations/@beatapi%2fn8n-nodes-grok-5@0.1.0'
+  NEW_ATT_URL: 'https://registry.npmjs.org/-/npm/v1/attestations/@beatapi%2fn8n-nodes-grok-5@0.1.1'
+  OLD_ATT_SHA256: '90102974f46ff4b9a11a56da8013250071b2aae60e5321ab0706c4b906ca2907'
   TARGET: 'https://registry.npmjs.org/@beatapi%2fn8n-nodes-grok-5'
-  TARBALL: 'https://registry.npmjs.org/@beatapi/n8n-nodes-grok-5/-/n8n-nodes-grok-5-0.1.0.tgz'
+  OLD_TARBALL: 'https://registry.npmjs.org/@beatapi/n8n-nodes-grok-5/-/n8n-nodes-grok-5-0.1.0.tgz'
+  TARBALL: 'https://registry.npmjs.org/@beatapi/n8n-nodes-grok-5/-/n8n-nodes-grok-5-0.1.1.tgz'
+  PARENT_COMMIT: 'a5f51678dfd3fd6f2b76450ecda8dcbd0f4f53da'
+  PARENT_TREE: '827c17286a4fc79f84e71f2d6752b49f98f6e99f'
+  FACADE_TREE: 'ac83c60195733c921b6380da5a397e1296a5f7ed'
+  CI_WORKFLOW_ID: '476336537'
+  PUBLISH_WORKFLOW_ID: '476506319'
+  PRIOR_RUN_ID: '53113944759'
+  PRIOR_RUN_SHA: 'a5f51678dfd3fd6f2b76450ecda8dcbd0f4f53da'
+  PRIOR_CONCLUSION: 'failure'
+  EXPECTED_QUEUE_ACK: 'QUEUES-CLEAR-NO-CONCURRENT-CHANNELS-0.1.1'
 
 jobs:
   check:
@@ -27,52 +58,104 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       github.repository == 'BeatAPI/n8n-nodes-grok-5' &&
       github.repository_id == '1520151892' &&
+      github.repository_owner == 'BeatAPI' &&
       github.repository_owner_id == '305982459' &&
       github.ref == 'refs/heads/main' &&
-      github.run_attempt == '1' && inputs.approved_commit == github.sha
+      github.run_number == 2 &&
+      github.run_attempt == '1' &&
+      inputs.approved_commit == github.sha &&
+      inputs.approved_tree != '' &&
+      inputs.npm_sha256 == '3b43115203132780c09b9878ed4efc465e2b00cb63fb3a1a48f27b977f940456' &&
+      inputs.queue_clear_ack == 'QUEUES-CLEAR-NO-CONCURRENT-CHANNELS-0.1.1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 5
     permissions:
       contents: read
       actions: read
     steps:
       - &gate
-        name: Require reviewed signed main, successful push CI and unused name
+        name: Verify signed main, push CI, exact run history, 0.1.0 baseline and absent 0.1.1
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           APPROVED: ${{ inputs.approved_commit }}
+          APPROVED_TREE: ${{ inputs.approved_tree }}
           INPUT_SHA: ${{ inputs.npm_sha256 }}
+          QUEUE_ACK: ${{ inputs.queue_clear_ack }}
         run: |
           set -euo pipefail
-          test "$APPROVED" = "$GITHUB_SHA" && test "$GITHUB_REF" = refs/heads/main || exit 1
+          test "$APPROVED" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_RUN_NUMBER" = 2
+          test "$GITHUB_RUN_ATTEMPT" = 1
           test "$INPUT_SHA" = "$DIGEST"
+          test "$QUEUE_ACK" = "$EXPECTED_QUEUE_ACK"
+          [[ "$APPROVED_TREE" =~ ^[0-9a-f]{40}$ ]]
           export -n GH_TOKEN
-          api() { GH_TOKEN="$GH_TOKEN" gh api "repos/BeatAPI/n8n-nodes-grok-5/$1" | jq -se 'if length==1 and (.[0]|type)=="object" then .[0] else error("invalid API body") end'; }
-          api commits/main | jq -e --arg sha "$APPROVED" '
-            .sha==$sha and .commit.verification.verified==true and .commit.verification.reason=="valid"
-            and [.parents[].sha]==["5347251bc656e657b2485e422133669d595f8b97"] and (([.files[]|{filename,status}]|sort_by(.filename)==[{"filename":".github/workflows/publish-npm.yml","status":"added"},{"filename":"package.json","status":"modified"}]) and any(.files[]; .filename=="package.json" and .sha=="b15d299f56fb34aa7c2abe48b875ac62115df852"))' >/dev/null
-          api "actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$APPROVED" |
-            jq -e --arg sha "$APPROVED" '.total_count==1 and (.workflow_runs|length)==1 and
-              (.workflow_runs[0] | .workflow_id==476336537 and .head_repository.id==1520151892 and .head_branch=="main"
-               and .head_sha==$sha and .event=="push" and .status=="completed" and .conclusion=="success")' >/dev/null
-          # A prior attempted submission freezes dispatch even if public reads still return 404.
-          history=$(api "actions/workflows/publish-npm.yml/runs?per_page=100")
-          jq -e --argjson id "$GITHUB_RUN_ID" --argjson n "$GITHUB_RUN_NUMBER" '
-            .total_count==(.workflow_runs|length) and
-            ([.workflow_runs[].run_number]|sort)==[range(1;$n+1)] and
-            any(.workflow_runs[]; .id==$id and .run_number==$n)' <<<"$history" >/dev/null
-          prior=$(jq -r --argjson n "$GITHUB_RUN_NUMBER" '.workflow_runs[]|select(.run_number<$n)|.id' <<<"$history")
-          for id in $prior; do
-            api "actions/runs/$id/jobs?filter=all&per_page=100" |
-              jq -e '.total_count==(.jobs|length) and all(.jobs[]; .status=="completed" and
-                all(.steps[]; .name!="Submit once" or .conclusion=="skipped"))' >/dev/null
-          done
-          for path in "" /0.1.0; do
-            code=$(curl -qSs --max-time 20 -o "$RUNNER_TEMP/check.json" -w '%{http_code}' "$TARGET$path")
-            test "$code" = 404
-            jq -se 'length==1 and (.[0]=={"error":"Not found"} or .[0]=="Not Found")' "$RUNNER_TEMP/check.json" >/dev/null
-          done
+          api() {
+            GH_TOKEN="$GH_TOKEN" gh api "repos/$REPO/$1" |
+              jq -se 'if length==1 and (.[0]|type)=="object" then .[0] else error("invalid API body") end'
+          }
+          api commits/main | jq -e \
+            --arg sha "$APPROVED" --arg tree "$APPROVED_TREE" --arg parent "$PARENT_COMMIT" '
+            .sha==$sha and .commit.verification.verified==true and .commit.verification.reason=="valid" and
+            .commit.tree.sha==$tree and [.parents[].sha]==[$parent]' >/dev/null
+          api "commits/$PARENT_COMMIT" | jq -e \
+            --arg parent "$PARENT_COMMIT" --arg ptree "$PARENT_TREE" '
+            .sha==$parent and .commit.tree.sha==$ptree' >/dev/null
+          api "actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$APPROVED" | jq -e \
+            --arg sha "$APPROVED" --argjson wf "$CI_WORKFLOW_ID" --argjson rid "$REPO_ID" '
+            .total_count==1 and (.workflow_runs|length)==1 and (.workflow_runs[0] |
+              .workflow_id==$wf and .head_repository.id==$rid and .head_branch=="main" and
+              .head_sha==$sha and .event=="push" and .status=="completed" and .conclusion=="success")' >/dev/null
+          api "actions/workflows/$PUBLISH_WORKFLOW_ID/runs?per_page=100" | jq -e \
+            --argjson wf "$PUBLISH_WORKFLOW_ID" --argjson rid "$REPO_ID" \
+            --argjson prior_id "$PRIOR_RUN_ID" --arg prior_sha "$PRIOR_RUN_SHA" --arg prior_conc "$PRIOR_CONCLUSION" \
+            --argjson cur_id "$GITHUB_RUN_ID" --arg cur_sha "$APPROVED" '
+            .total_count==2 and (.workflow_runs|length)==2 and
+            ([.workflow_runs[].run_number]|sort)==[1,2] and
+            any(.workflow_runs[]; .run_number==1 and .id==$prior_id and .workflow_id==$wf and
+              .head_repository.id==$rid and .head_branch=="main" and .event=="workflow_dispatch" and
+              .run_attempt==1 and .head_sha==$prior_sha and .status=="completed" and .conclusion==$prior_conc) and
+            any(.workflow_runs[]; .run_number==2 and .id==$cur_id and .workflow_id==$wf and
+              .head_repository.id==$rid and .head_branch=="main" and .event=="workflow_dispatch" and
+              .run_attempt==1 and .head_sha==$cur_sha and .status=="in_progress")' >/dev/null
+          get_file() {
+            local code
+            code=$(curl -qSs --proto =https --max-redirs 0 --max-time 30 --max-filesize 2097152 -o "$2" -w '%{http_code}' "$1")
+            test "$code" = "$3"
+          }
+          get_file "$TARGET" "$RUNNER_TEMP/pre_pack.json" 200
+          get_file "$TARGET/$OLD_VERSION" "$RUNNER_TEMP/pre_old.json" 200
+          get_file "$OLD_TARBALL" "$RUNNER_TEMP/pre_old.tgz" 200
+          echo "$OLD_DIGEST  $RUNNER_TEMP/pre_old.tgz" | sha256sum -c -
+          old_sri="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/pre_old.tgz" | openssl base64 -A)"
+          jq -se \
+            --arg pkg "$PACKAGE" --arg old "$OLD_VERSION" --arg sri "$old_sri" \
+            --arg url "$OLD_TARBALL" --arg rurl "$REPO_URL" --arg att "$OLD_ATT_URL" \
+            --arg stub "$STUB_VERSION" --arg stub_sri "$STUB_SRI" --arg stub_url "$STUB_TARBALL" '
+            length==2 and
+            .[0].name==$pkg and (.[0].private or .[0].staged | not) and
+            .[0]["dist-tags"].latest==$old and
+            ((.[0].versions|keys|sort)==[$old] or
+              ((.[0].versions|keys|sort)==[$stub, $old] and
+                (.[0].versions[$stub] |
+                  .name==$pkg and .version==$stub and .stub==true and
+                  .description=="Temporary package placeholder for staged publishing" and
+                  .dist.integrity==$stub_sri and .dist.tarball==$stub_url))) and
+            all(.[0].versions[$old], .[1];
+              .name==$pkg and .version==$old and (.private or .staged or .deprecated | not) and
+              .repository.type=="git" and .repository.url==$rurl and
+              .dist.tarball==$url and .dist.integrity==$sri and
+              (.dist.signatures | type=="array" and length>=1 and all(.[]; (.keyid|type=="string" and length>0) and (.sig|type=="string" and length>0))) and
+              .dist.attestations.provenance.predicateType=="https://slsa.dev/provenance/v1" and
+              .dist.attestations.url==$att)' \
+            "$RUNNER_TEMP/pre_pack.json" "$RUNNER_TEMP/pre_old.json" >/dev/null
+          get_file "$OLD_ATT_URL" "$RUNNER_TEMP/pre_old_att.json" 200
+          echo "$OLD_ATT_SHA256  $RUNNER_TEMP/pre_old_att.json" | sha256sum -c -
+          jq -se 'length==1 and (.[0].attestations | type=="array" and length>=1)' "$RUNNER_TEMP/pre_old_att.json" >/dev/null
+          get_file "$TARGET/$VERSION" "$RUNNER_TEMP/pre_new.json" 404
+          jq -se --arg msg "version not found: $VERSION" 'length==1 and .[0]==$msg' "$RUNNER_TEMP/pre_new.json" >/dev/null
 
   build:
     if: *approved
@@ -95,36 +178,61 @@ jobs:
           tar -xzf npm.tgz -C cli --strip-components=1
           ln -s "$RUNNER_TEMP/cli/bin/npm-cli.js" tools/npm
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
-      - name: Build and test without credentials
+      - name: Verify commit tree, build and test without credentials
         shell: bash
+        env:
+          APPROVED_TREE: ${{ inputs.approved_tree }}
         run: |
           set -euo pipefail
           umask 022
           test "$(node -v)" = v24.21.0
           test "$(npm -v)" = 10.9.8
           git init -q src
-          git -C src fetch --depth=1 https://github.com/BeatAPI/n8n-nodes-grok-5.git "$GITHUB_SHA"
+          git -C src fetch --depth=2 "https://github.com/$REPO.git" "$GITHUB_SHA"
           git -C src checkout -q --detach "$GITHUB_SHA"
+          parents=$(git -C src rev-list --parents -n 1 HEAD)
+          test "$parents" = "$GITHUB_SHA $PARENT_COMMIT"
+          test "$(git -C src rev-parse "${PARENT_COMMIT}^{tree}")" = "$PARENT_TREE"
+          test "$(git -C src rev-parse 'HEAD^{tree}')" = "$APPROVED_TREE"
+          tmp_idx="$RUNNER_TEMP/facade.idx"
+          trap 'rm -f "$tmp_idx"' EXIT
+          GIT_INDEX_FILE="$tmp_idx" git -C src read-tree HEAD
+          wf_entry=$(git -C src ls-tree "$PARENT_COMMIT" -- .github/workflows/publish-npm.yml | awk '{print $1 "," $3}')
+          test -n "$wf_entry"
+          GIT_INDEX_FILE="$tmp_idx" git -C src update-index --cacheinfo "${wf_entry},.github/workflows/publish-npm.yml"
+          facade_tree=$(GIT_INDEX_FILE="$tmp_idx" git -C src write-tree)
+          rm -f "$tmp_idx"
+          test "$facade_tree" = "$FACADE_TREE"
           cd src
-          jq -e 'all(.packages|to_entries[]; .key=="" or ((.value.resolved|startswith("https://registry.npmjs.org/")) and
-            (.value.integrity|startswith("sha512-"))))' package-lock.json >/dev/null
+          jq -e --arg pkg "$PACKAGE" --arg ver "$VERSION" '.name==$pkg and .version==$ver' package.json >/dev/null
+          jq -e --arg pkg "$PACKAGE" --arg ver "$VERSION" '
+            .name==$pkg and .version==$ver and
+            .packages[""].name==$pkg and .packages[""].version==$ver and
+            all(.packages|to_entries[]; .key=="" or ((.value.resolved|startswith("https://registry.npmjs.org/")) and
+              (.value.integrity|startswith("sha512-"))))' package-lock.json >/dev/null
           npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
           node --test --test-concurrency=1 tests/*.test.cjs
-          node compare.cjs
+          node compare.cjs >/dev/null
           cmp PACKAGE.md README.md
           npm pack --ignore-scripts --offline --pack-destination ..
-          mv ../beatapi-n8n-nodes-grok-5-0.1.0.tgz ../reviewed.tgz
+          mv "../beatapi-n8n-nodes-grok-5-$VERSION.tgz" ../reviewed.tgz
       - &verify
-        name: Verify approved bytes and provenance source
+        name: Verify approved bytes and package descriptors
         shell: bash
         run: |
           set -euo pipefail
-          test -f reviewed.tgz && test ! -L reviewed.tgz || exit 1
+          test -f reviewed.tgz
+          test ! -L reviewed.tgz
           echo "$DIGEST  reviewed.tgz" | sha256sum -c -
-          tar -xOzf reviewed.tgz package/package.json | jq -se --arg pkg "$PACKAGE" '
-            length==1 and (.[0] | .name==$pkg and .version=="0.1.0" and .publishConfig=={"access":"public"}
-            and (.private or .staged | not)
-            and .repository.type=="git" and .repository.url=="git+https://github.com/BeatAPI/n8n-nodes-grok-5.git")' >/dev/null
+          tar -xOzf reviewed.tgz package/package.json | jq -se --arg pkg "$PACKAGE" --arg ver "$VERSION" --arg rurl "$REPO_URL" '
+            length==1 and (.[0] | .name==$pkg and .version==$ver and
+              .homepage=="https://beatapi.io/grok-5-api" and
+              .publishConfig=={"access":"public"} and (.private or .staged | not) and
+              (.description | type=="string" and length>0) and
+              .n8n.n8nNodesApiVersion==1 and
+              .n8n.credentials==["credentials/BeatGrokApi.credentials.js"] and
+              .n8n.nodes==["nodes/BeatGrok/BeatGrok.node.js"] and
+              .repository.type=="git" and .repository.url==$rurl)' >/dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reviewed
@@ -136,7 +244,7 @@ jobs:
     if: *approved
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 20
     permissions:
       actions: read
       contents: read
@@ -159,34 +267,111 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
         run: |
+          set +x
           set -euo pipefail
+          export -n NODE_AUTH_TOKEN
           test -n "$NODE_AUTH_TOKEN"
+          [[ "$NODE_AUTH_TOKEN" =~ ^[A-Za-z0-9._~+/=-]+$ ]]
+          stage_url="https://registry.npmjs.org/-/stage?page=0&perPage=100&package=$ENCODED_PKG"
+          stage_code=$(
+            builtin printf 'header = "Authorization: Bearer %s"\nheader = "Accept: application/json"\n' "$NODE_AUTH_TOKEN" |
+              curl -qSs --proto =https --proto-redir =https --max-redirs 0 --max-time 20 --max-filesize 1048576 \
+                -K - -o "$RUNNER_TEMP/stage.json" -w '%{http_code}' "$stage_url"
+          )
+          test "$stage_code" = 200
+          jq -se 'length==1 and (.[0] | type=="object" and .items==[] and .total==0)' "$RUNNER_TEMP/stage.json" >/dev/null
+          rm -f "$RUNNER_TEMP/stage.json"
+          echo 'Pre-submit read-only stage check passed (items=[], total=0). Entering single zero-retry publish.'
           cd "$RUNNER_TEMP"
+          export NODE_AUTH_TOKEN
           exec "$RUNNER_TEMP/tools/node" "$RUNNER_TEMP/cli/bin/npm-cli.js" publish "$GITHUB_WORKSPACE/reviewed.tgz" \
             --ignore-scripts --provenance --access public --tag latest --registry=https://registry.npmjs.org/ \
             --fetch-retries=0 --logs-max=0 --no-update-notifier
-      - name: Read back once even after failure
+      - name: Read back with bounded polling even after failure
         if: always() && steps.submit.outcome != 'skipped'
+        timeout-minutes: 7
         shell: bash
+        env:
+          SUBMIT_OUTCOME: ${{ steps.submit.outcome }}
         run: |
           set -euo pipefail
-          echo 'Read only. If unconfirmed, investigate before any further dispatch.'
-          failed=0
-          for path in "" /0.1.0; do
-            out=pack.json
-            if test -n "$path"; then out=exact.json; fi
-            code=$(curl -qSs --max-time 20 -o "$out" -w '%{http_code}' "$TARGET$path") || code=unknown
-            echo "$out HTTP $code"
-            if test "$code" != 200; then failed=1; fi
+          echo 'Read-only structural check only (independent audit verifies cryptographic signatures separately). Do not resubmit on any unconfirmed result.'
+          confirmed=0
+          delays=(5 10 15 30 30 30 30 30 30 30 30 30 0)
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13; do
+            c_pack=$(curl -qSs --proto =https --max-redirs 0 --max-time 20 --max-filesize 2097152 -o "$RUNNER_TEMP/pack.json" -w '%{http_code}' "$TARGET") || c_pack=err
+            c_exact=$(curl -qSs --proto =https --max-redirs 0 --max-time 20 --max-filesize 1048576 -o "$RUNNER_TEMP/exact.json" -w '%{http_code}' "$TARGET/$VERSION") || c_exact=err
+            c_tgz=skip
+            c_att=skip
+            if test "$c_pack" = 200 && test "$c_exact" = 200; then
+              c_tgz=$(curl -qSs --proto =https --max-redirs 0 --max-time 30 --max-filesize 1048576 -o "$RUNNER_TEMP/public.tgz" -w '%{http_code}' "$TARBALL") || c_tgz=err
+              if test "$c_tgz" = 200 && echo "$DIGEST  $RUNNER_TEMP/public.tgz" | sha256sum -c - >/dev/null; then
+                sri="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/public.tgz" | openssl base64 -A)"
+                sha512_hex=$(openssl dgst -sha512 -r "$RUNNER_TEMP/public.tgz" | awk '{print $1}')
+                if jq -se \
+                  --arg pkg "$PACKAGE" --arg ver "$VERSION" --arg old "$OLD_VERSION" \
+                  --arg sri "$sri" --arg url "$TARBALL" --arg rurl "$REPO_URL" --arg att "$NEW_ATT_URL" \
+                  --arg stub "$STUB_VERSION" --arg stub_sri "$STUB_SRI" --arg stub_url "$STUB_TARBALL" '
+                  length==2 and .[0].name==$pkg and (.[0].private or .[0].staged | not) and
+                  .[0]["dist-tags"].latest==$ver and
+                  ((.[0].versions|keys|sort)==[$old, $ver] or
+                    ((.[0].versions|keys|sort)==[$stub, $old, $ver] and
+                      (.[0].versions[$stub] |
+                        .name==$pkg and .version==$stub and .stub==true and
+                        .description=="Temporary package placeholder for staged publishing" and
+                        .dist.integrity==$stub_sri and .dist.tarball==$stub_url))) and
+                  all(.[0].versions[$ver], .[1];
+                    .name==$pkg and .version==$ver and (.private or .staged or .deprecated | not) and
+                    .homepage=="https://beatapi.io/grok-5-api" and
+                    .repository.type=="git" and .repository.url==$rurl and
+                    .dist.tarball==$url and .dist.integrity==$sri and
+                    (.dist.signatures | type=="array" and length>=1 and all(.[]; (.keyid|type=="string" and length>0) and (.sig|type=="string" and length>0))) and
+                    .dist.attestations.provenance.predicateType=="https://slsa.dev/provenance/v1" and
+                    .dist.attestations.url==$att)' \
+                  "$RUNNER_TEMP/pack.json" "$RUNNER_TEMP/exact.json" >/dev/null; then
+                  c_att=$(curl -qSs --proto =https --max-redirs 0 --max-time 20 --max-filesize 2097152 -o "$RUNNER_TEMP/att.json" -w '%{http_code}' "$NEW_ATT_URL") || c_att=err
+                  if test "$c_att" = 200; then
+                    if jq -se \
+                      --arg pkg "$PACKAGE" --arg ver "$VERSION" --arg repo "$REPO" \
+                      --arg purl_enc "pkg:npm/%40beatapi/n8n-nodes-grok-5@$VERSION" \
+                      --arg purl_raw "pkg:npm/@beatapi/n8n-nodes-grok-5@$VERSION" \
+                      --arg sha512 "$sha512_hex" --arg sha "$GITHUB_SHA" \
+                      --arg inv "https://github.com/$REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" '
+                      length==1 and (.[0] | type=="object") and
+                      (.[0].attestations | type=="array" and length==2 and
+                        all(.[]; .bundle.dsseEnvelope.payloadType=="application/vnd.in-toto+json" and
+                          (.bundle.dsseEnvelope.signatures | type=="array" and length>=1 and all(.[]; (.sig|type=="string" and length>0))) and
+                          (.bundle.dsseEnvelope.payload | type=="string" and length>0))) and
+                      ([.[0].attestations[] | (.bundle.dsseEnvelope.payload | @base64d | fromjson)] as $stmts |
+                        ($stmts | length)==2 and
+                        ([ $stmts[] | select(.predicateType=="https://github.com/npm/attestation/tree/main/specs/publish/v0.1") ] | length)==1 and
+                        ([ $stmts[] | select(.predicateType=="https://slsa.dev/provenance/v1") ] | length)==1 and
+                        ([ $stmts[] | select(.predicateType=="https://github.com/npm/attestation/tree/main/specs/publish/v0.1") ][0] |
+                          (.subject | type=="array" and length==1) and
+                          (.subject[0] | (.name==$purl_enc or .name==$purl_raw) and .digest.sha512==$sha512) and
+                          .predicate.name==$pkg and .predicate.version==$ver and
+                          (.predicate.registry=="https://registry.npmjs.org" or .predicate.registry=="https://registry.npmjs.org/")) and
+                        ([ $stmts[] | select(.predicateType=="https://slsa.dev/provenance/v1") ][0] |
+                          (.subject | type=="array" and length==1) and
+                          (.subject[0] | (.name==$purl_enc or .name==$purl_raw) and .digest.sha512==$sha512) and
+                          .predicate.buildDefinition.externalParameters.workflow.repository=="https://github.com/\($repo)" and
+                          .predicate.buildDefinition.externalParameters.workflow.ref=="refs/heads/main" and
+                          .predicate.buildDefinition.externalParameters.workflow.path==".github/workflows/publish-npm.yml" and
+                          any(.predicate.buildDefinition.resolvedDependencies[];
+                            .uri=="git+https://github.com/\($repo)@refs/heads/main" and .digest.gitCommit==$sha) and
+                          .predicate.runDetails.metadata.invocationId==$inv))' \
+                      "$RUNNER_TEMP/att.json" >/dev/null; then
+                      echo "Poll $attempt: pack=$c_pack exact=$c_exact tgz=$c_tgz att=$c_att confirmed=1"
+                      confirmed=1
+                      break
+                    fi
+                  fi
+                fi
+              fi
+            fi
+            echo "Poll $attempt: pack=$c_pack exact=$c_exact tgz=$c_tgz att=$c_att confirmed=0"
+            d="${delays[$((attempt - 1))]}"
+            if test "$d" -gt 0; then sleep "$d"; fi
           done
-          test "$failed" = 0
-          jq -se 'length==1 and .[0]["dist-tags"].latest=="0.1.0" and (.[0].private or .[0].staged|not) and
-            (.[0].versions["0.1.0"]|type=="object")' pack.json >/dev/null
-          jq -se 'length==1 and (.[0]|type=="object")' exact.json >/dev/null
-          curl -qfsS --max-time 30 --max-filesize 1048576 "$TARBALL" -o public.tgz
-          echo "$DIGEST  public.tgz" | sha256sum -c -
-          sri="sha512-$(openssl dgst -sha512 -binary public.tgz | openssl base64 -A)"
-          jq -se --arg pkg "$PACKAGE" --arg sri "$sri" --arg url "$TARBALL" '
-            length==2 and .[0].name==$pkg and all(.[0].versions["0.1.0"], .[1];
-            .name==$pkg and .version=="0.1.0" and (.private or .staged or .deprecated|not)
-            and .dist.tarball==$url and .dist.integrity==$sri and (.dist.attestations.provenance|type=="object"))' pack.json exact.json >/dev/null
+          test "$confirmed" = 1
+          test "$SUBMIT_OUTCOME" = success

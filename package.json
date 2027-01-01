@@ -1,14 +1,14 @@
 {
   "name": "@beatapi/n8n-nodes-grok-5",
-  "version": "0.1.0",
-  "description": "Grok 5 API preview (beta disabled) · n8n node for Grok 4.5, 4.6 and 4.7 on BeatAPI.",
+  "version": "0.1.1",
+  "description": "Grok 5 API preview & migration n8n community node — offline per-item BeatAPI cost estimation and opt-in Grok 4.5–4.7 chat.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BeatAPI/n8n-nodes-grok-5.git"
   },
   "license": "MIT",
   "author": "BeatAPI",
-  "homepage": "https://beatapi.io/grok-4-7",
+  "homepage": "https://beatapi.io/grok-5-api",
   "keywords": [
     "beatapi",
     "grok",
