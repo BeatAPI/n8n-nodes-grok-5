@@ -1,0 +1,33 @@
+{
+  "source": "https://x.com/SpaceXSI/status/2138737888007487986",
+  "date_utc": "2026-12-31",
+  "baseline": "Grok 4.7 xhigh",
+  "preview": "Grok 5 Beta max",
+  "scope": "Published chart only. No inference. Missing values remain null.",
+  "rows": [
+    [
+      "CodeBench 4.1",
+      "percentage points",
+      48.6,
+      67.5
+    ],
+    [
+      "Terminal-Bench 4.1",
+      "percentage points",
+      25.3,
+      67.7
+    ],
+    [
+      "AA-Briefcase v1.1",
+      "Elo",
+      1628,
+      1822
+    ],
+    [
+      "SWE-Marathon v1.2",
+      "percentage points",
+      null,
+      85.0
+    ]
+  ]
+}

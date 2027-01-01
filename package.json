@@ -1,0 +1,53 @@
+{
+  "name": "@beatapi/n8n-nodes-grok-5",
+  "version": "0.1.0",
+  "description": "Grok 5 API preview (beta disabled) · n8n node for Grok 4.5, 4.6 and 4.7 on BeatAPI.",
+  "license": "MIT",
+  "author": "BeatAPI",
+  "homepage": "https://beatapi.io/grok-4-7",
+  "keywords": [
+    "beatapi",
+    "grok",
+    "grok-5",
+    "grok-4-7",
+    "grok-api",
+    "chat-completions",
+    "token-cost",
+    "llm-benchmarks",
+    "n8n",
+    "n8n-community-node-package",
+    "n8n-nodes",
+    "workflow-automation"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "compare": "node compare.cjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "lib",
+    "compare.cjs",
+    "scores.json",
+    "migration.disabled.json",
+    "credentials",
+    "nodes",
+    "examples"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "credentials/BeatGrokApi.credentials.js"
+    ],
+    "nodes": [
+      "nodes/BeatGrok/BeatGrok.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

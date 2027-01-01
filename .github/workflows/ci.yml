@@ -1,0 +1,32 @@
+name: Offline package tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts --legacy-peer-deps
+      - run: npm test
+      - run: node compare.cjs
+      - run: |
+          set -euo pipefail
+          cmp PACKAGE.md README.md
+          npm pack --ignore-scripts
+          folder="$RUNNER_TEMP/inspect"
+          mkdir -p "$folder"
+          npm install --prefix "$folder" --ignore-scripts --legacy-peer-deps ./*.tgz
+          installed="$folder/node_modules/@beatapi/n8n-nodes-grok-5"
+          node "$installed/compare.cjs"
+          cp -R "$installed" "$folder/tested"
+          cp -R tests "$folder/tested/"
+          node --test --test-concurrency=1 "$folder"/tested/tests/*.test.cjs

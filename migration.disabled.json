@@ -1,0 +1,6 @@
+{
+  "template": "grok-5-beta",
+  "enabled": false,
+  "beatapi_model_id": null,
+  "quote": null
+}

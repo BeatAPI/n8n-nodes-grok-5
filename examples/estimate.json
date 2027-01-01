@@ -1,0 +1,48 @@
+{
+  "id": "grokBudgetDemo01",
+  "name": "Grok offline estimate",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ],
+      "id": "start"
+    },
+    {
+      "name": "Estimate",
+      "type": "@beatapi/n8n-nodes-grok-5.beatGrok",
+      "typeVersion": 1,
+      "parameters": {
+        "operation": "estimate",
+        "model": "grok-4.7",
+        "inputTokens": 1000,
+        "cached": 0,
+        "outputTokens": 200
+      },
+      "position": [
+        250,
+        0
+      ],
+      "id": "estimate"
+    }
+  ],
+  "connections": {
+    "Run": {
+      "main": [
+        [
+          {
+            "node": "Estimate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
